@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+@theme {
+  --color-maryland-red: #c8102e;
+  --color-maryland-gold: #ffc82e;
+  --color-maryland-gold-pale: #fff3cc;
+  --color-ink: #111111;
+  --color-paper: #fbf7ef;
+}
+
+@theme inline {
+  --font-sans: var(--font-atkinson);
+  --font-serif: var(--font-newsreader);
+}
+
+html {
+  font-size: 18px;
+}
+
+body {
+  background: #ffffff;
+  color: var(--color-ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  line-height: 1.55;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* The compass needle swings once and settles on north. Reduced-motion users get the final state. */
+@keyframes compass-settle {
+  0% { transform: rotate(140deg); }
+  55% { transform: rotate(-18deg); }
+  75% { transform: rotate(9deg); }
+  90% { transform: rotate(-3deg); }
+  100% { transform: rotate(0deg); }
+}
+
+.compass-needle {
+  transform-box: view-box;
+  transform-origin: 50px 50px;
+  animation: compass-settle 2.6s cubic-bezier(0.2, 0.7, 0.3, 1) 0.3s both;
+}
