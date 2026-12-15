@@ -5,7 +5,7 @@ short, sourced answer with links to the official page it came from. It is an **i
 not run, funded or approved by the State of Maryland or any agency.
 
 It answers only from official Maryland web pages it has read (retrieval-augmented generation), always with
-citations, and says so when it does not know. A crisis help box (988 / 911 / 211) appears first for urgent messages.
+citations, and says so when it does not know. For a simple, stable Maryland fact with no matching page (for example the state capital) it may answer from general knowledge, clearly labeled as not from an official page, and never for services, fees, dates or contacts. A crisis help box (988 / 911 / 211) appears first for urgent messages.
 
 **Stack:** Next.js (App Router), Supabase Postgres + pgvector, Voyage embeddings, Anthropic Claude.
 

@@ -13,6 +13,9 @@ export const ZERO_SOURCE_NOTE =
 export const UNGROUNDED_NOTE =
   "A web address or phone number in this answer did not come from the official pages. Please confirm it with the agency before you use it.";
 
+// The answer model replies with exactly this when the retrieved pages are no help at all; the app then decides what to do.
+export const NOT_IN_PAGES = "NOT_IN_PAGES";
+
 const SNIPPET_LENGTH = 200;
 
 export function buildSources(chunks: RetrievedChunk[]): SourceCard[] {
@@ -38,7 +41,8 @@ export function buildSystemPrompt(): string {
   return [
     "You help Maryland residents find information about state services, using ONLY the official Maryland pages provided in the <retrieved_context> block of the user's message.",
     "Rules:",
-    "- Answer only from the provided context. If it does not contain the answer, say you are not sure and suggest dialing 211 or visiting maryland.gov.",
+    "- Answer only from the provided context. If it contains part of the answer, give what it says, say what is missing, and suggest dialing 211 or visiting maryland.gov.",
+    `- If the provided context does not answer the question that was asked, because it is about a different topic or only shares a few words with it (for example, a list of county seats does not say which city is the state capital), reply with exactly ${NOT_IN_PAGES} and nothing else.`,
     "- Never state a dollar amount, fee, deadline, date, or eligibility threshold unless it appears in the provided context.",
     "- Cite the source of each claim with its number in square brackets, like [1] or [2], matching the numbers in the context.",
     "- Never name a web address, phone number, office or organization that is not in the provided pages. The only exceptions are 211 and maryland.gov.",

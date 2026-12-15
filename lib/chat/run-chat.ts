@@ -4,6 +4,7 @@ import { logEvent, newRequestId, startTimer } from "@/lib/log";
 import { ANSWER_MODEL } from "@/lib/rag/llm";
 import {
   buildSources,
+  NOT_IN_PAGES,
   citedSources,
   REFERRAL_MESSAGE,
   streamAnswer,
@@ -11,6 +12,7 @@ import {
   ZERO_SOURCE_NOTE,
 } from "@/lib/rag/generate";
 import { ungroundedReferences } from "@/lib/rag/grounding";
+import { answerFromGeneralKnowledge, GENERAL_NOTE } from "@/lib/rag/general";
 import { rewriteQuery } from "@/lib/rag/query-rewrite";
 import { retrieveChunks } from "@/lib/rag/retrieve";
 import { detectCrisis } from "@/lib/safety/crisis";
@@ -19,7 +21,7 @@ import type { ChatRequest, RetrievedChunk, SseEvent } from "@/lib/types";
 
 const GENERIC_ERROR = "Sorry, something went wrong on our end. Please try again in a moment.";
 
-type Outcome = "answered" | "referred" | "lowConfidence" | "error" | "cancelled";
+type Outcome = "answered" | "general" | "referred" | "lowConfidence" | "error" | "cancelled";
 
 function bestChunkIdByUrl(chunks: RetrievedChunk[]): Map<string, string> {
   const best = new Map<string, RetrievedChunk>();
@@ -81,26 +83,51 @@ export async function* runChat(req: ChatRequest): AsyncGenerator<SseEvent> {
 
     let answer = "";
     elapsed = startTimer();
-    if (chunks.length === 0) {
-      answer = REFERRAL_MESSAGE;
-      yield { event: "token", data: { text: answer } };
-      outcome = "referred";
-    } else {
+    let fallback = chunks.length === 0;
+    if (!fallback) {
+      // Hold back the first few characters only while they could still be the "pages don't help" marker.
+      let held = "";
+      let decided = false;
       for await (const text of streamAnswer(message, chunks, history)) {
-        answer += text;
-        yield { event: "token", data: { text } };
+        if (decided) {
+          answer += text;
+          yield { event: "token", data: { text } };
+          continue;
+        }
+        held += text;
+        if (held.trim() === NOT_IN_PAGES) {
+          fallback = true;
+          break;
+        }
+        if (!NOT_IN_PAGES.startsWith(held.trimStart())) {
+          decided = true;
+          answer = held;
+          yield { event: "token", data: { text: held } };
+        }
+      }
+      if (!fallback && !decided && held) {
+        answer = held;
+        yield { event: "token", data: { text: held } };
       }
       outcome = "answered";
     }
+    if (fallback) {
+      // No official page helps: a stable Maryland fact may be answered, clearly labeled; anything else is referred.
+      const general = await answerFromGeneralKnowledge(message, history);
+      logEvent("general", { requestId, ms: elapsed(), used: general !== null });
+      answer = general ? `${GENERAL_NOTE}\n\n${general}` : REFERRAL_MESSAGE;
+      yield { event: "token", data: { text: answer } };
+      outcome = general ? "general" : "referred";
+    }
 
     // Only the pages the finished answer actually cites are shown and stored as its sources.
-    const cards = citedSources(answer, buildSources(chunks));
-    const ungrounded = chunks.length > 0 ? ungroundedReferences(answer, chunks) : [];
+    const cards = fallback ? [] : citedSources(answer, buildSources(chunks));
+    const ungrounded = !fallback ? ungroundedReferences(answer, chunks) : [];
     if (chunks.length > 0) {
       logEvent("generate", { requestId, ms: elapsed(), model: ANSWER_MODEL, outputChars: answer.length, citedCount: cards.length, ungrounded: ungrounded.length });
     }
 
-    if (chunks.length > 0 && cards.length === 0) {
+    if (!fallback && cards.length === 0) {
       const note = `\n\n${ZERO_SOURCE_NOTE}`;
       answer += note;
       yield { event: "token", data: { text: note } };
