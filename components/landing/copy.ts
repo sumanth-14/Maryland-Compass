@@ -55,6 +55,7 @@ export const PRIVACY = [
   "We save questions so we can fix mistakes. Before saving, we try to remove Social Security numbers, phone numbers, card numbers, emails and birth dates. We may miss some.",
   "Your question is sent to the AI companies that help run this app.",
   "We keep a scrambled code made from your internet address, only to stop abuse.",
+  "We count page visits, without cookies and without your name, to see how the site is used.",
   "Please do not type your name or address.",
 ];
 

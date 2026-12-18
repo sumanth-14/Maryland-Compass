@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Atkinson_Hyperlegible_Next } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import { PAGE_DESCRIPTION } from "@/components/landing/copy";
 import "./globals.css";
 
@@ -24,7 +25,9 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${atkinson.variable} h-full antialiased`}>
-      <body className="min-h-dvh flex flex-col bg-white text-ink">{children}</body>
+      <body className="min-h-dvh flex flex-col bg-white text-ink">{children}
+        <Analytics />
+      </body>
     </html>
   );
 }
